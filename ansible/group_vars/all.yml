@@ -1,0 +1,6 @@
+---
+app_image: "ghcr.io/vladcheck/devops-ci-app"
+app_tag: "84135cae1b4c60743ed9b788f06e87a4d10867c8"
+app_container_name: "devops-ci-app"
+app_host_port: 5000
+app_internal_port: 5000
