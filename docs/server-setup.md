@@ -139,3 +139,20 @@ sudo sed -i 's/^127.0.1.1.*/127.0.1.1 devops-vm.devops.local devops-vm/' /etc/ho
 - **Публикуемые порты:** `127.0.0.1:5000` (только для обратного прокси-сервера).
 - **Именованные тома:** `app_db_data`.
 - **Обратный прокси-сервер (Nginx):** запросы к `https://devops.local/app/` проксируются на `http://127.0.0.1:5000/` с передачей заголовков `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`.
+
+## 12. Ansible
+
+- **Расположение проекта:** каталог `ansible/` этого репозитория (ветка `feature/ansible`).
+- **Управляющий узел:** хостовая macOS, Ansible (ansible-core 2.22), sshpass для первичного запуска; коллекции `ansible.posix 1.6.2`, `community.docker 4.5.0`, `community.general 9.5.0`.
+- **Управляемый узел:** VM `devops-vm-pr11`, Ubuntu Server 24.04 arm64, адрес `192.168.252.3`, порт 22 (аналог чистой установки курса: пользователь `student` создан при подготовке образа).
+- **Inventory:** `inventory/bootstrap.ini` — первичный запуск от `student` по паролю (`--ask-pass --ask-become-pass`); `inventory/prod.ini` — последующие запуски от `devops` по ключу `~/.ssh/devops_vm`, без интерактивного ввода. Пароли в inventory не входят.
+- **Учётные записи:** `student` (первичный доступ; парольная аутентификация отключается ролью `ssh`), `devops` (ключ, `NOPASSWD:ALL` для sudo).
+- **Роли:** `base` (проверка ОС, базовые пакеты, официальный репозиторий Docker, `python3-debian` и `python3-requests` на VM), `ssh` (пользователь, ключ, sudoers, hardening sshd, UFW), `nginx` (reverse proxy по шаблону, отключение default site), `app` (образ GHCR по SHA, контейнер, health-check).
+- **Образ:** `ghcr.io/vladcheck/devops-ci-app`, тег `84135cae1b4c60743ed9b788f06e87a4d10867c8` (полный SHA зелёного коммита работы № 10).
+- **Порт контейнера:** `127.0.0.1:5000` (внутренний 5000); наружу открыт только 80 через Nginx.
+- **Health endpoint:** `http://<адрес-vm>/health` через Nginx; на VM напрямую `http://127.0.0.1:5000/health`.
+- **Первичный запуск:** `cd ansible && ansible-playbook -i inventory/bootstrap.ini site.yml --ask-pass --ask-become-pass`.
+- **Повторный запуск:** `cd ansible && ansible-playbook site.yml` (inventory берётся из `ansible.cfg`).
+- **Read-only аудит:** `cd ansible && ansible-playbook verify.yml`.
+
+Пароли и закрытый ключ в документ не включены.
